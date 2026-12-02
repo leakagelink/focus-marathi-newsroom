@@ -1,6 +1,6 @@
 import { mainCategories, subCategories } from '@/lib/categories';
 import { useMemo, useRef, useState } from "react";
-import { ArrowLeft, CheckCircle2, CloudUpload, Loader2, Play, Upload, Wallet, X, FileVideo, ListChecks, UserRound } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clapperboard, CloudUpload, Loader2, Play, Upload, Wallet, X, FileVideo, ListChecks, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Glass, GlowButton, Logo, Pill, inputCls } from "@/components/ui/glass";
 import { actions, earnings, refreshCloud, useStore } from "@/lib/store";
@@ -16,6 +16,7 @@ import { ProfileEditor } from './ProfileEditor';
 import { sampleNews } from '@/lib/sample-news';
 import { NewsVideo } from '@/components/NewsVideo';
 import { CLIP_DURATION_SECONDS, getScriptWordStatus } from '@/lib/news-validation';
+import { ShortsUpload } from '@/components/shorts/ShortsUpload';
 
 const CLIPS: { k: ClipType; t: string }[] = [
   { k: "location", t: "Location Visual" },
@@ -24,7 +25,7 @@ const CLIPS: { k: ClipType; t: string }[] = [
   { k: "byte2", t: "Second Byte" },
 ];
 const ME = "j1";
-type JTab = "upload" | "list" | "earn" | "profile";
+type JTab = "upload" | "shorts" | "list" | "earn" | "profile";
 
 export function JournalistApp() {
   const userId = useStore(s => s.userId);
@@ -67,12 +68,13 @@ export function JournalistApp() {
         <Glass red className="p-2.5 text-center"><div className="text-xl font-bold">{mine.filter((n) => ['approved','broadcasted'].includes(n.status)).length}</div><div className="text-[10px] text-muted-foreground">मंजूर बातम्या</div></Glass>
       </div>
       {tab === "upload" && <UploadForm onDone={() => setTab("list")} />}
+      {tab === "shorts" && <MyShorts />}
       {tab === "list" && <MyUploads />}
       {tab === "earn" && <Earnings />}
       {tab === "profile" && <ProfileEditor />}
       </div>
-      <nav className="sticky bottom-0 z-30 flex justify-around border-t border-glass-border bg-card/95 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 text-[10px] backdrop-blur">
-        {([["upload", CloudUpload, "अपलोड"], ["list", ListChecks, "माझे अपलोड"], ["earn", Wallet, "कमाई"], ["profile", UserRound, "प्रोफाइल"]] as const).map(([k, I, l]) => (
+      <nav className="sticky bottom-0 z-30 grid grid-cols-5 border-t border-glass-border bg-card/95 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 text-[9px] backdrop-blur">
+        {([["upload", CloudUpload, "बातमी"], ["shorts", Clapperboard, "Shorts"], ["list", ListChecks, "अपलोड"], ["earn", Wallet, "कमाई"], ["profile", UserRound, "प्रोफाइल"]] as const).map(([k, I, l]) => (
           <button key={k} onClick={() => go(k)} className={`flex flex-col items-center gap-0.5 ${tab === k ? "text-neon" : "text-muted-foreground"}`}><I className="size-5" />{l}</button>
         ))}
       </nav>
@@ -241,6 +243,22 @@ const statusMeta: Record<NewsStatus, { l: string; tone: "amber" | "green" | "red
   revision: { l: "सुधारणा हवी", tone: "amber" }, broadcasted: { l: "प्रसारित", tone: "red" },
 };
 export { statusMeta };
+
+function MyShorts() {
+  const shorts = useStore(s => (s.shorts ?? []).filter(short => short.creatorId === s.userId));
+  return <div className="space-y-3">
+    <ShortsUpload />
+    <div className="space-y-2">
+      <h3 className="font-bold">माझे Shorts</h3>
+      {shorts.map(short => <Glass key={short.id} className="flex items-start gap-2 p-3 text-xs">
+        <Clapperboard className="mt-0.5 size-4 shrink-0 text-neon" />
+        <div className="min-w-0 flex-1"><p className="break-words font-semibold">{short.title}</p><p className="mt-1 text-faint">{new Date(short.createdAt).toLocaleDateString('mr-IN')}</p></div>
+        <Pill tone={statusMeta[short.status].tone}>{statusMeta[short.status].l}</Pill>
+      </Glass>)}
+      {!shorts.length && <p className="py-5 text-center text-xs text-faint">अजून Shorts अपलोड केलेले नाहीत</p>}
+    </div>
+  </div>;
+}
 
 function MyUploads() {
   const [f, setF] = useState<NewsStatus | "all">("all");

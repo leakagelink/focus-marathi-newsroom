@@ -5,11 +5,11 @@ const config = JSON.parse(readFileSync('capacitor.config.json', 'utf8'));
 
 describe('Android newsroom navigation', () => {
   it('starts on the custom domain instead of the redirecting published address', () => {
-    expect(config.server.url).toBe('https://news.homemuse.in');
+    expect(config.server.url).toBe('https://focus24news.in');
   });
 
   it('allows only the newsroom host inside the app', () => {
-    expect(config.server.allowNavigation).toEqual(['news.homemuse.in']);
+    expect(config.server.allowNavigation).toEqual(['focus24news.in', 'www.focus24news.in']);
   });
 
   it('keeps cleartext traffic disabled', () => {

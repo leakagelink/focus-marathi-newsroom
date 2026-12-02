@@ -2,7 +2,7 @@ import { isThumbPath } from '@/lib/video-thumbnail';
 import { useRef, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
-import type { Advertisement, BreakingNews, Journalist, NewsArticle, NewsStatus, Payment, Role } from "@/types";
+import type { Advertisement, BreakingNews, Journalist, NewsArticle, NewsStatus, Payment, Role, ShortStatus, ShortVideo } from "@/types";
 import { supabase } from '@/integrations/supabase/client';
 import { submissionSchema } from './news-validation';
 import { IMAGES } from '@/data/mock';
@@ -17,6 +17,7 @@ export interface State {
   profileError: boolean;
   role: Role;
   news: NewsArticle[];
+  shorts: ShortVideo[];
   breaking: BreakingNews[];
   ads: Advertisement[];
   journalists: Journalist[];
@@ -37,7 +38,7 @@ let state: State = {
   userId: null, ready: false,
   ownProfile: null, profileError: false,
   role: "public",
-  news: [], breaking: [], ads: [], journalists: [], payments: [],
+  news: [], shorts: [], breaking: [], ads: [], journalists: [], payments: [],
   bulletin: [],
   bulletinPublished: false, onAir: false, source: "standby",
   overlays: { breaking: true, reporter: true, headline: false, helpline: false, logo: true },
@@ -67,7 +68,7 @@ export async function refreshCloud() {
   const { data: { user } } = await supabase.auth.getUser();
   if (version !== refreshVersion) return;
   if (state.userId !== (user?.id ?? null)) {
-    set(() => ({ userId: user?.id ?? null, role: 'public', ready: false, ownProfile: null, profileError: false, journalists: [], news: [], payments: [], content: [], ads: [], breaking: [], bulletin: [], bulletinPublished: false, onAir: false }));
+    set(() => ({ userId: user?.id ?? null, role: 'public', ready: false, ownProfile: null, profileError: false, journalists: [], news: [], shorts: [], payments: [], content: [], ads: [], breaking: [], bulletin: [], bulletinPublished: false, onAir: false }));
   }
   // Account readiness must not wait for unrelated feeds or video URL signing.
   const account = Promise.all([
@@ -85,8 +86,9 @@ export async function refreshCloud() {
     }
     return { roles, profiles, role };
   });
-  const [news, breaking, settings, { profiles, role }, content, payments] = await Promise.all([
+  const [news, shorts, breaking, settings, { profiles, role }, content, payments] = await Promise.all([
     supabase.from('news').select('*').order('created_at', { ascending: false }).limit(500),
+    supabase.from('shorts').select('*').order('created_at', { ascending: false }).limit(200),
     supabase.from('breaking_news').select('*').order('created_at', { ascending: false }),
     user ? supabase.from('broadcast_settings').select('*').eq('id', 'main').maybeSingle() : Promise.resolve({data:null,error:null}),
     account,
@@ -94,10 +96,11 @@ export async function refreshCloud() {
     user ? supabase.from('payment_records').select('*') : Promise.resolve({data:[]}),
   ]);
   if (version !== refreshVersion) return;
-  if (news.error || breaking.error || settings.error) { toast.error('डेटा लोड झाला नाही. पुन्हा प्रयत्न करा.'); return; }
+  if (news.error || shorts.error || breaking.error || settings.error) { toast.error('डेटा लोड झाला नाही. पुन्हा प्रयत्न करा.'); return; }
   const publicSigned: Record<string,string> = await import('./public-media.functions').then(m => m.signPublicMedia({ data: {
     thumbs: (news.data ?? []).filter(n => isThumbPath(n.image) && ['approved','broadcasted'].includes(n.status)).map(n => n.image),
     ads: (content.data ?? []).filter(c => c.kind==='advertisement' && c.active).map(c => String((c.data as Record<string,unknown>)['image'] ?? '')).filter(i => i && !/^https?:\/\//.test(i)),
+    shorts: (shorts.data ?? []).filter(s => s.status === 'approved').map(s => s.video_path),
   } })).catch(() => ({}));
   const mapped: NewsArticle[] = await Promise.all((news.data ?? []).map(async (n) => {
     const paths = n.clip_paths as Partial<Record<import('@/types').ClipType, string>>;
@@ -111,6 +114,11 @@ export async function refreshCloud() {
     if (isThumbPath(image)) { image = publicSigned[`t:${image}`] ?? (await supabase.storage.from('news-thumbs').createSignedUrl(image, 3600)).data?.signedUrl ?? ''; }
     return { id:n.id, headline:n.headline, script:n.script, category:n.category as NewsArticle['category'], districtId:n.district_id, constituency:n.constituency, reporterId:n.reporter_id, createdAt:n.created_at, status:n.status as NewsStatus, importance:n.importance as NewsArticle['importance'], image:image || IMAGES.farmer, thumbPath:isThumbPath(n.image) ? n.image : undefined, clips:{location:!!paths.location,anchor:!!paths.anchor,byte1:!!paths.byte1,byte2:!!paths.byte2}, clipPaths:paths, clipUrls, urgent:n.urgent, aiVoice:n.ai_voice, views:n.views, feedback:n.feedback ?? undefined };
   }));
+  const mappedShorts: ShortVideo[] = await Promise.all((shorts.data ?? []).map(async s => {
+    let videoUrl = publicSigned[`s:${s.video_path}`] ?? '';
+    if (!videoUrl && user) videoUrl = (await supabase.storage.from('news-shorts').createSignedUrl(s.video_path, 3600)).data?.signedUrl ?? '';
+    return { id:s.id, creatorId:s.creator_id, title:s.title, caption:s.caption, videoPath:s.video_path, videoUrl, status:s.status as ShortStatus, views:s.views, createdAt:s.created_at };
+  }));
   const adImages: Record<string,string> = {};
   await Promise.all((content.data ?? []).filter(c=>c.kind==='advertisement').map(async c => {
     const img = String((c.data as Record<string,unknown>)['image'] ?? '');
@@ -118,7 +126,7 @@ export async function refreshCloud() {
     adImages[c.id] = publicSigned[`a:${img}`] ?? (await supabase.storage.from('ad-images').createSignedUrl(img, 3600)).data?.signedUrl ?? '';
   }));
   if (version !== refreshVersion) return;
-  set(() => ({ userId:user?.id ?? null, ready:true, role, news:mapped,
+  set(() => ({ userId:user?.id ?? null, ready:true, role, news:mapped, shorts:mappedShorts,
     breaking:(breaking.data ?? []).map((b) => ({id:b.id,text:b.text,region:b.region,minutes:b.minutes,createdAt:b.created_at})),
     journalists:(profiles.data ?? []).map((p) => ({id:p.id,name:p.name,role:'पत्रकार',districtId:p.district_id,constituencyId:p.constituency,avatar:p.avatar,code:'',phone:p.phone,email:p.contact_email,rating:0,submitted:mapped.filter(n=>n.reporterId===p.id).length,approved:mapped.filter(n=>n.reporterId===p.id && ['approved','broadcasted'].includes(n.status)).length,status:'verified' as const})),
     content:(content.data ?? []).map(c=>({...c,data:c.data as Record<string,unknown>})),

@@ -24,3 +24,9 @@ export interface Advertisement {
   text?: string; image?: string; placement?: string; size?: string;
 }
 export interface Payment { id: string; journalistId: string; month: string; base: number; stories: number; exclusives: number; status: "paid" | "processing" }
+
+export type ShortStatus = 'pending' | 'approved' | 'rejected';
+export interface ShortVideo {
+  id: string; creatorId: string; title: string; caption: string;
+  videoPath: string; videoUrl: string; status: ShortStatus; views: number; createdAt: string;
+}

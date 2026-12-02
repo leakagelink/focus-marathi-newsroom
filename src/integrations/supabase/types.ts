@@ -288,6 +288,48 @@ export type Database = {
         }
         Relationships: []
       }
+      shorts: {
+        Row: {
+          caption: string
+          created_at: string
+          creator_id: string
+          id: string
+          status: string
+          title: string
+          video_path: string
+          views: number
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          created_at?: string
+          creator_id: string
+          id?: string
+          status?: string
+          title: string
+          video_path: string
+          views?: number
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          creator_id?: string
+          id?: string
+          status?: string
+          title?: string
+          video_path?: string
+          views?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shorts_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string

@@ -3,9 +3,9 @@ import { z } from 'zod';
 
 const pathList = z.array(z.string().min(1).max(300)).max(200);
 
-/** Signs thumbnails of published stories and images of active ads; storage itself stays private. */
+/** Signs published media only; thumbnails, ad images and Shorts storage stay private. */
 export const signPublicMedia = createServerFn({ method: 'POST' })
-  .inputValidator((d: unknown) => z.object({ thumbs: pathList, ads: pathList }).parse(d))
+  .inputValidator((d: unknown) => z.object({ thumbs: pathList, ads: pathList, shorts: pathList.default([]) }).parse(d))
   .handler(async ({ data }): Promise<Record<string, string>> => {
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const out: Record<string, string> = {};
@@ -24,6 +24,15 @@ export const signPublicMedia = createServerFn({ method: 'POST' })
       if (ok.length) {
         const { data: s } = await supabaseAdmin.storage.from('ad-images').createSignedUrls(ok, 60 * 60 * 24 * 7);
         for (const x of s ?? []) if (x.path && x.signedUrl) out[`a:${x.path}`] = x.signedUrl;
+      }
+    }
+    const shorts = [...new Set(data.shorts)];
+    if (shorts.length) {
+      const { data: rows } = await supabaseAdmin.from('shorts').select('video_path').in('video_path', shorts).eq('status', 'approved');
+      const ok = (rows ?? []).map(r => r.video_path);
+      if (ok.length) {
+        const { data: s } = await supabaseAdmin.storage.from('news-shorts').createSignedUrls(ok, 60 * 60 * 24 * 7);
+        for (const x of s ?? []) if (x.path && x.signedUrl) out[`s:${x.path}`] = x.signedUrl;
       }
     }
     return out;

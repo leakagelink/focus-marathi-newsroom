@@ -92,6 +92,13 @@
       "when": 1794641626904,
       "tag": "0012_remove_public_media_read_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796188984441,
+      "tag": "0013_create_moderated_shorts",
+      "breakpoints": true
     }
   ]
 }

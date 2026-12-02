@@ -16,12 +16,13 @@ import { Button } from '@/components/ui/button';
 import { BreakingNewsBar } from './BreakingNewsBar';
 import { LiveClock } from '@/components/LiveClock';
 import { SPLASH_SLOGAN } from '@/lib/slogan';
+import { ShortsFeed } from '@/components/shorts/ShortsFeed';
 
 const tabs = ["Home", "Live TV", "महाराष्ट्र", "जिल्हे", "विधानसभा"] as const;
 const tiles = [
   { icon: Landmark, label: "विधानसभा बातम्या", tab: "विधानसभा" }, { icon: MapPin, label: "जिल्हा बातम्या", tab: "जिल्हे" },
   { icon: Zap, label: "सुपरफास्ट 100", tab: "superfast" }, { icon: Clapperboard, label: "Live कार्यक्रम", tab: "Live TV" },
-  { icon: Play, label: "व्हिडिओ शॉर्ट न्यूज", tab: "Home" }, { icon: Mic, label: "विशेष मुलाखत", tab: "Home" },
+  { icon: Play, label: "व्हिडिओ शॉर्ट न्यूज", tab: "shorts" }, { icon: Mic, label: "विशेष मुलाखत", tab: "Home" },
   { icon: Megaphone, label: "जाहिराती", tab: "ad" }, { icon: Users, label: "माझा प्रतिनिधी", tab: "rep" },
 ];
 
@@ -36,6 +37,7 @@ export function PublicApp({ initialStoryId }: { initialStoryId?: string } = {}) 
   const [region, setRegion] = useState('all');
   const selectedRegion = ASSEMBLY_REGIONS.find(r => r.id === region);
   const news = useStore((s) => s.news);
+  const shorts = useStore(s => (s.shorts ?? []).filter(short => short.status === 'approved' && short.videoUrl));
   const content = useStore(s=>s.content.filter(c=>c.active));
   const categories = content.filter(c=>c.kind==='category');
   const districts = content.filter(c=>c.kind==='district');
@@ -144,6 +146,8 @@ export function PublicApp({ initialStoryId }: { initialStoryId?: string } = {}) 
         </div>
       )}
 
+      {tab === 'shorts' && <div className="px-3"><ShortsFeed items={shorts} /></div>}
+
       {tab === "superfast" && (
         <div className="space-y-2 px-3">
           <Glass red className="p-3"><div className="flex items-center gap-2 font-bold"><Zap className="size-5 text-neon" />सुपरफास्ट 100</div>
@@ -158,7 +162,7 @@ export function PublicApp({ initialStoryId }: { initialStoryId?: string } = {}) 
       </div>
       <nav className="sticky bottom-0 z-30 flex justify-around border-t border-glass-border bg-card/95 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 text-[10px] backdrop-blur">
         {[{ i: Home, l: "Home" }, { i: Tv, l: "Live TV" }, { i: Play, l: "Shorts" }, { i: Building2, l: "जिल्हे" }, { i: UserRound, l: "Profile" }].map(({ i: I, l }) => (
-          <button key={l} onClick={() => go(l === "Shorts" ? "superfast" : l === "Profile" ? "Home" : l)} className={`flex flex-col items-center gap-0.5 ${tab === l ? "text-neon" : "text-muted-foreground"}`}><I className="size-5" />{l}</button>
+          <button key={l} onClick={() => go(l === "Shorts" ? "shorts" : l === "Profile" ? "Home" : l)} className={`flex flex-col items-center gap-0.5 ${tab === l ? "text-neon" : "text-muted-foreground"}`}><I className="size-5" />{l}</button>
         ))}
       </nav>
     </div>
