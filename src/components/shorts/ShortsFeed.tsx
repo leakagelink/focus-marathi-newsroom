@@ -4,6 +4,7 @@ import type { ShortVideo } from '@/types';
 import { Logo } from '@/components/ui/glass';
 import { LiveClock } from '@/components/LiveClock';
 import { Button } from '@/components/ui/button';
+import { onMediaPauseRequest } from '@/lib/media-focus';
 
 export function ShortsFeed({ items }: { items: ShortVideo[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -42,6 +43,11 @@ export function ShortsFeed({ items }: { items: ShortVideo[] }) {
       });
     } catch { setSoundBlocked(true); }
   }, [active, paused, muted, failed, items]);
+
+  useEffect(() => onMediaPauseRequest(() => {
+    videoRefs.current[active]?.pause();
+    setPaused(true);
+  }), [active]);
 
   function goTo(index: number) {
     const next = Math.max(0, Math.min(items.length - 1, index));
