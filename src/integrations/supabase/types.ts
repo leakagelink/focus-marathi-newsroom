@@ -19,6 +19,7 @@ export type Database = {
           suspended: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           suspended?: boolean
           user_id: string
@@ -41,15 +42,16 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           kind: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           kind: string
           name: string
@@ -57,7 +59,7 @@ export type Database = {
         Update: {
           active?: boolean
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           kind?: string
           name?: string
@@ -72,6 +74,7 @@ export type Database = {
           region: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -90,15 +93,16 @@ export type Database = {
       }
       broadcast_settings: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           id: string
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
         }
         Relationships: []
@@ -107,7 +111,7 @@ export type Database = {
         Row: {
           ai_voice: boolean
           category: string
-          clip_paths: Json
+          clip_paths: NonNullable<Json>
           constituency: string
           created_at: string
           district_id: string
@@ -122,10 +126,11 @@ export type Database = {
           urgent: boolean
           views: number
         }
+        ComputedFields: never
         Insert: {
           ai_voice?: boolean
           category: string
-          clip_paths?: Json
+          clip_paths?: NonNullable<Json>
           constituency: string
           created_at?: string
           district_id: string
@@ -143,7 +148,7 @@ export type Database = {
         Update: {
           ai_voice?: boolean
           category?: string
-          clip_paths?: Json
+          clip_paths?: NonNullable<Json>
           constituency?: string
           created_at?: string
           district_id?: string
@@ -170,6 +175,7 @@ export type Database = {
           note: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -204,6 +210,7 @@ export type Database = {
           phone: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           phone: string
@@ -224,6 +231,7 @@ export type Database = {
           phone: string
           sent_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
@@ -253,6 +261,7 @@ export type Database = {
           name: string
           phone: string
         }
+        ComputedFields: never
         Insert: {
           address?: string
           avatar?: string
@@ -285,6 +294,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -310,7 +320,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_editor: { Args: never; Returns: boolean }
+      is_editor: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "editor" | "journalist"
